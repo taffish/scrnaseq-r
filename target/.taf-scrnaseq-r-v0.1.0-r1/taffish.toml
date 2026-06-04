@@ -1,0 +1,47 @@
+[package]
+name = "scrnaseq-r"
+kind = "tool"
+version = "0.1.0"
+release = 1
+license = "Apache-2.0"
+main = "src/main.taf"
+
+[repository]
+url = "https://github.com/taffish/scrnaseq-r"
+
+[meta]
+domain = "bio"
+categories = ["single-cell", "scRNA-seq", "R", "Seurat", "workflow-helper"]
+keywords = ["scrnaseq-r", "single-cell", "scRNA-seq", "Seurat", "RDS", "10x", "QC", "UMAP", "clustering", "markers", "MAST", "SCTransform", "Harmony"]
+description = "TAFFISH first-party R/Seurat helper runtime for matrix-level scRNA-seq import, QC, filtering, Seurat analysis, marker ranking, candidate annotation, tables, plots, and RDS handoff."
+
+[command]
+name = "taf-scrnaseq-r"
+
+[runtime]
+pipe = true
+command_mode = true
+
+[container]
+image = "ghcr.io/taffish/scrnaseq-r:0.1.0-r1"
+dockerfile = "docker/Dockerfile"
+build_platforms = "linux/amd64"
+
+[upstream]
+name = "TAFFISH scrnaseq-r runtime"
+type = "first-party"
+repo = "taffish/scrnaseq-r"
+homepage = "https://github.com/taffish/scrnaseq-r"
+version = "0.1.0"
+license = "Apache-2.0"
+description = "TAFFISH-maintained matrix-level scRNA-seq helper runtime built on the Seurat R ecosystem."
+components = "scrnaseq-r 0.1.0; Seurat 5.5.0; SeuratObject 5.4.0; Matrix; data.table; jsonlite; ggplot2; patchwork; cowplot; pheatmap; hdf5r; SingleCellExperiment; glmGamPoi; MAST; harmony"
+citation = "Hao et al. Dictionary learning for integrative, multimodal and scalable single-cell analysis. Nature Biotechnology (2023) [Seurat v5]."
+doi = "10.1038/s41587-023-01767-y"
+watch = "manual"
+
+[smoke]
+backend = "docker"
+timeout = 900
+exist = ["R", "Rscript", "bash", "sh", "scrnaseq-r-import", "scrnaseq-r-qc", "scrnaseq-r-filter", "scrnaseq-r-analysis", "scrnaseq-r-marker", "scrnaseq-r-annotate", "scrnaseq-r-summarize", "scrnaseq-r-versions"]
+test = ["scrnaseq-r-versions --tsv | grep -F 'scrnaseq-r' | grep -F '0.1.0' >/dev/null && scrnaseq-r-versions --tsv | grep -F 'Seurat' | grep -F '5.5.0' >/dev/null && Rscript -e 'pkgs <- c(\"Seurat\",\"SeuratObject\",\"Matrix\",\"data.table\",\"jsonlite\",\"ggplot2\",\"patchwork\",\"cowplot\",\"pheatmap\",\"hdf5r\",\"SingleCellExperiment\",\"glmGamPoi\",\"MAST\",\"harmony\"); missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly=TRUE)]; if (length(missing)) stop(paste(\"missing\", paste(missing, collapse=\",\")))' && scrnaseq-r-import --help | grep -F 'Import 10x matrix' >/dev/null && scrnaseq-r-analysis --help | grep -F 'sctransform' >/dev/null && scrnaseq-r-marker --help | grep -F 'MAST' >/dev/null", "tmp=/tmp/taf-scrnaseq-r-workflow-$$; rm -rf \"$tmp\"; Rscript /opt/scrnaseq-r/share/testdata/scrnaseq_r_smoke.R \"$tmp\" && test -s \"$tmp/import/seurat.raw.rds\" && test -s \"$tmp/qc/plots/qc_violin.png\" && test -s \"$tmp/filter/seurat.filtered.rds\" && test -s \"$tmp/analysis/tables/clusters.tsv\" && test -s \"$tmp/analysis/plots/umap_by_cluster.png\" && test -s \"$tmp/marker/markers/cluster_markers.tsv\" && test -s \"$tmp/annotation/annotation/cluster_annotation.tsv\" && test -s \"$tmp/summary/tables/seurat_summary.tsv\" && rm -rf \"$tmp\""]
