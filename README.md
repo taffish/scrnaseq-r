@@ -1,34 +1,43 @@
-# scrnaseq-r
+# Single-cell RNA-seq in R
 
-`taf-scrnaseq-r` is a TAFFISH first-party R/Seurat runtime and helper toolkit
-for matrix-level single-cell RNA-seq workflows. It is the R/Seurat counterpart
-to `taf-scrnaseq-python`: both provide stable helper commands and fixed output
-contracts for downstream `scrnaseq-*` flows, but they are alternative backends
-rather than mandatory steps in one pipeline.
+Import single-cell RNA-seq matrices into Seurat and use separate R tools for quality control, filtering and analysis.
 
-It is not a one-command black-box scRNA-seq workflow. The flow layer remains
-responsible for project directories, step logs, provenance, report assembly,
-and review checkpoints. This tool provides reusable, versioned helper commands.
+> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-## Package Identity
+**TAFFISH Tool** · `scrnaseq-r` · `0.1.0-r1` · [TAFFISH Hub](https://taffish.github.io/en/apps/scrnaseq-r/0.1.0-r1/)
 
-- name: `scrnaseq-r`
-- command: `taf-scrnaseq-r`
-- kind: `tool`
-- TAFFISH version: `0.1.0-r1`
-- container image: `ghcr.io/taffish/scrnaseq-r:0.1.0-r1`
-- default command: `Rscript`
-- upstream type: TAFFISH first-party runtime
-- base runtime: `ghcr.io/taffish/seurat:5.5.0-r1`
-- native platform: `linux/amd64`
-- package/helper license: Apache-2.0
-- Seurat upstream license: MIT + file LICENSE
+**[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
-The base `taf-seurat` runtime is `linux/amd64`. This app declares
-`--platform linux/amd64` for Docker and Podman so arm64 hosts can run it through
-amd64 emulation. This is not native arm64 support.
+## Installation
 
-## Included Runtime
+New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
+
+Container platforms: `linux/amd64`.
+
+```sh
+taf update
+taf install scrnaseq-r 0.1.0-r1
+```
+
+## Quick Start
+
+Place `matrix.mtx.gz`, `barcodes.tsv.gz` and `features.tsv.gz` or `genes.tsv.gz` in `filtered_feature_bc_matrix/`. Provide `cells.tsv` with a matching `cell_barcode` column and use a fresh, writable `import-results/` directory.
+
+```sh
+taf-scrnaseq-r-v0.1.0-r1 scrnaseq-r-import \
+  --matrix-dir filtered_feature_bc_matrix \
+  --metadata cells.tsv \
+  --sample-id sample1 \
+  --outdir import-results
+```
+
+Read `import-results/tables/input_summary.tsv` and check the metadata in the same directory. The Seurat object is `import-results/seurat.raw.rds`.
+
+## Usage
+
+Use `scrnaseq-r-import` for 10x or Seurat input and `scrnaseq-r-qc` to review cell and feature metrics.
+
+### Included Runtime
 
 The image extends `taf-seurat` and therefore includes R 4.5.2, Seurat 5.5.0,
 SeuratObject 5.4.0, Matrix, data.table, jsonlite, ggplot2, patchwork, cowplot,
@@ -54,7 +63,7 @@ analysis, reference/model-driven annotation, or larger optional analysis
 decisions. They should be added later only when a flow explicitly needs that
 method and the resource, model, license, and smoke boundaries are clear.
 
-## Helper Commands
+### Helper Commands
 
 Because `command_mode = true`, call helper commands explicitly:
 
@@ -75,58 +84,7 @@ runtime:
 taf-scrnaseq-r Rscript analysis.R
 ```
 
-## Backend Relationship
-
-`scrnaseq-r` and `scrnaseq-python` should be treated as alternative matrix-level
-backends:
-
-```text
-10x matrix / matrix-level inputs
-  -> taf-scrnaseq-python -> AnnData h5ad + common TSV/plot contract
-  -> taf-scrnaseq-r      -> Seurat RDS  + common TSV/plot contract
-```
-
-They should not be chained by default. Python uses AnnData/h5ad as the internal
-handoff object; R uses Seurat RDS. Downstream report flows should consume the
-common tables, plots, versions, and manifests rather than depending on the
-internal object format.
-
-## Supported Inputs
-
-`scrnaseq-r-import` supports:
-
-- canonical 10x matrix directory containing `matrix.mtx.gz`,
-  `features.tsv.gz` or `genes.tsv.gz`, and `barcodes.tsv.gz`
-- 10x HDF5 feature-barcode matrix
-- existing Seurat `.rds`
-- optional cell metadata TSV with a `cell_barcode`, `barcode`, `cell`, or
-  `cell_id` column
-
-Example:
-
-```sh
-taf-scrnaseq-r scrnaseq-r-import \
-  --matrix-dir filtered_feature_bc_matrix \
-  --metadata cells.tsv \
-  --sample-id sample1 \
-  --outdir import-results
-```
-
-Main outputs:
-
-```text
-import-results/
-  seurat.raw.rds
-  tables/
-    input_summary.tsv
-    cell_metadata.tsv
-    feature_metadata.tsv
-    matrix_qc_probe.tsv
-  versions.tsv
-  run.manifest.json
-```
-
-## QC
+### QC
 
 `scrnaseq-r-qc` calculates per-cell and per-feature QC metrics and writes review
 plots plus suggested thresholds. Suggested thresholds are advisory only;
@@ -159,7 +117,7 @@ qc-results/
   run.manifest.json
 ```
 
-## Filtering
+### Filtering
 
 Filtering requires explicit thresholds either as CLI options or a config TSV.
 This is intentional: QC threshold selection is a review point in scRNA-seq.
@@ -191,7 +149,7 @@ filter-results/
   run.manifest.json
 ```
 
-## Analysis
+### Analysis
 
 `scrnaseq-r-analysis` runs a conservative Seurat route: normalization,
 variable-feature selection, scaling, PCA, neighbors, clustering, and UMAP.
@@ -232,7 +190,7 @@ analysis-results/
   run.manifest.json
 ```
 
-## Markers
+### Markers
 
 `scrnaseq-r-marker` ranks markers for clusters in a processed Seurat object.
 
@@ -262,7 +220,7 @@ marker-results/
   run.manifest.json
 ```
 
-## Candidate Annotation
+### Candidate Annotation
 
 `scrnaseq-r-annotate` supports simple candidate annotations from either manual
 cluster labels or marker overlap. It does not perform reference/model-driven
@@ -297,7 +255,7 @@ annotation-results/
   run.manifest.json
 ```
 
-## Summary
+### Summary
 
 `scrnaseq-r-summarize` exports object summaries and metadata:
 
@@ -320,7 +278,112 @@ summary-results/
   run.manifest.json
 ```
 
-## Boundaries
+### TAFFISH help
+
+```sh
+taf-scrnaseq-r-v0.1.0-r1 --help
+```
+
+See [this release on TAFFISH Hub](https://taffish.github.io/en/apps/scrnaseq-r/0.1.0-r1/) for the original help and, where available, structured guides, parameters and command previews.
+
+## Inputs and Outputs
+
+### Supported Inputs
+
+`scrnaseq-r-import` supports:
+
+- canonical 10x matrix directory containing `matrix.mtx.gz`,
+  `features.tsv.gz` or `genes.tsv.gz`, and `barcodes.tsv.gz`
+- 10x HDF5 feature-barcode matrix
+- existing Seurat `.rds`
+- optional cell metadata TSV with a `cell_barcode`, `barcode`, `cell`, or
+  `cell_id` column
+
+Example:
+
+```sh
+taf-scrnaseq-r scrnaseq-r-import \
+  --matrix-dir filtered_feature_bc_matrix \
+  --metadata cells.tsv \
+  --sample-id sample1 \
+  --outdir import-results
+```
+
+Main outputs:
+
+```text
+import-results/
+  seurat.raw.rds
+  tables/
+    input_summary.tsv
+    cell_metadata.tsv
+    feature_metadata.tsv
+    matrix_qc_probe.tsv
+  versions.tsv
+  run.manifest.json
+```
+
+## Technical Details
+
+Release: [v0.1.0-r1](https://github.com/taffish/scrnaseq-r/tree/v0.1.0-r1) · [Package manifest](https://github.com/taffish/scrnaseq-r/blob/6b7a11893a4a448eb6c8456812af9a606fa833b7/taffish.toml) · Image: `ghcr.io/taffish/scrnaseq-r:0.1.0-r1`
+
+<details>
+<summary>Package overview</summary>
+
+`taf-scrnaseq-r` is a TAFFISH first-party R/Seurat runtime and helper toolkit
+for matrix-level single-cell RNA-seq workflows. It is the R/Seurat counterpart
+to `taf-scrnaseq-python`: both provide stable helper commands and fixed output
+contracts for downstream `scrnaseq-*` flows, but they are alternative backends
+rather than mandatory steps in one pipeline.
+
+It is not a one-command black-box scRNA-seq workflow. The flow layer remains
+responsible for project directories, step logs, provenance, report assembly,
+and review checkpoints. This tool provides reusable, versioned helper commands.
+
+</details>
+
+<details>
+<summary>Package Identity</summary>
+
+- name: `scrnaseq-r`
+- command: `taf-scrnaseq-r`
+- kind: `tool`
+- TAFFISH version: `0.1.0-r1`
+- container image: `ghcr.io/taffish/scrnaseq-r:0.1.0-r1`
+- default command: `Rscript`
+- upstream type: TAFFISH first-party runtime
+- base runtime: `ghcr.io/taffish/seurat:5.5.0-r1`
+- native platform: `linux/amd64`
+- package/helper license: Apache-2.0
+- Seurat upstream license: MIT + file LICENSE
+
+The base `taf-seurat` runtime is `linux/amd64`. This app declares
+`--platform linux/amd64` for Docker and Podman so arm64 hosts can run it through
+amd64 emulation. This is not native arm64 support.
+
+</details>
+
+<details>
+<summary>Backend Relationship</summary>
+
+`scrnaseq-r` and `scrnaseq-python` should be treated as alternative matrix-level
+backends:
+
+```text
+10x matrix / matrix-level inputs
+  -> taf-scrnaseq-python -> AnnData h5ad + common TSV/plot contract
+  -> taf-scrnaseq-r      -> Seurat RDS  + common TSV/plot contract
+```
+
+They should not be chained by default. Python uses AnnData/h5ad as the internal
+handoff object; R uses Seurat RDS. Downstream report flows should consume the
+common tables, plots, versions, and manifests rather than depending on the
+internal object format.
+
+</details>
+
+<details>
+<summary>Boundaries</summary>
 
 r1 is offline and matrix-level. It does not run Cell Ranger, quantify FASTQs,
 download references, download atlases, perform Azimuth/SingleR/CellTypist
@@ -335,7 +398,10 @@ The image inherits the `linux/amd64` Seurat runtime. arm64 hosts can run it via
 Docker/Podman amd64 emulation because the wrapper declares `--platform
 linux/amd64`; this should not be described as native arm64 support.
 
-## Smoke Coverage
+</details>
+
+<details>
+<summary>Smoke Coverage</summary>
 
 Smoke tests check:
 
@@ -350,10 +416,22 @@ Smoke tests check:
 Each smoke test creates its own `/tmp/taf-scrnaseq-r-*` workspace and does not
 use network access, external references, atlases, or datasets.
 
-## Citation
+</details>
+
+## License and Citation
+
+TAFFISH packaging: `Apache-2.0`.
+
+Upstream license information: Apache-2.0.
+
+### Citation
 
 For Seurat v5, cite:
 
 Hao et al. Dictionary learning for integrative, multimodal and scalable
 single-cell analysis. Nature Biotechnology (2023). DOI:
 10.1038/s41587-023-01767-y.
+
+### Citing TAFFISH
+
+Han K et al. [TAFFISH: shell-native command-level reproducibility for bioinformatics](https://doi.org/10.1093/bioinformatics/btag825). *Bioinformatics*. 2026;42(12):btag825.
