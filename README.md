@@ -8,7 +8,7 @@ Import single-cell RNA-seq matrices into Seurat and use separate R tools for qua
 
 **TAFFISH Tool** · `scrnaseq-r` · `0.1.0-r1`
 
-📖 **Documentation** — Find installation instructions and package help on [TAFFISH Hub](https://taffish.github.io/en/apps/scrnaseq-r/0.1.0-r1/).\
+📖 **Usage guide** — See how to install and use this version on [TAFFISH Hub](https://taffish.github.io/en/apps/scrnaseq-r/0.1.0-r1/).\
 📦 **Container images** — Available on [Docker Hub](https://hub.docker.com/r/taffish/scrnaseq-r) and [GHCR](https://github.com/taffish/scrnaseq-r/pkgs/container/scrnaseq-r).
 
 **[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
